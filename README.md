@@ -1,99 +1,40 @@
-# Qwen3 TTS Android
+# GG Voice Studio (Qwen3-TTS Android Offline)
 
-Android app for local, on-device text-to-speech with Qwen3-TTS and
-`qwen3-tts.cpp`.
+Aplicativo Android **100% offline** baseado no `Qwen3-TTS 0.6B` rodando nativamente na CPU do celular via **C++ (`qwen3-tts.cpp` + `ggml`)** e modelos quantizados em **GGUF (`Q4_K_M`)**, sem depender de PyTorch, Python ou servidor externo.
 
-Qwen3 TTS Android runs the speech model on the device, stores generated audio
-locally, and provides a compact workflow for creating voice profiles from
-microphone recordings.
+Baseado em [Danmoreng/qwen3-tts-android](https://github.com/Danmoreng/qwen3-tts-android) e documentado a partir da engenharia reversa de [QwenLM/Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS).
 
-## Screenshots
+---
 
-| Studio | Voices |
-| --- | --- |
-| ![Studio screenshot](docs/screenshots/studio.jpg) | ![Voices screenshot](docs/screenshots/voices.jpg) |
+## Como gerar e baixar o seu próprio APK pelo celular (sem PC)
 
-| History | Settings |
-| --- | --- |
-| ![History screenshot](docs/screenshots/history.jpg) | ![Settings screenshot](docs/screenshots/settings.jpg) |
+O repositório já possui o workflow `.github/workflows/android-release.yml` configurado para compilar o APK na nuvem:
 
-## Features
+1. Abra a aba **Actions** deste repositório no GitHub.
+2. Selecione o workflow **Android Release**.
+3. Toque em **Run workflow** (mantenha a branch `main`) e aguarde o build concluir (~5–10 min).
+4. Ao finalizar, o arquivo **`qwen3-tts-android-...-arm64-v8a.apk`** estará disponível para download em **Releases** e nos **Artifacts** da execução.
 
-- On-device Qwen3-TTS synthesis through the `qwen3-tts.cpp` native runtime
-- Jetpack Compose UI with Studio, Voices, History, and Settings screens
-- Q4_K_M model download and loading from app-private storage
-- Voice profiles with microphone recording and speaker embedding extraction
-- Local generation history with playback, stop, delete, and WAV export
-- CPU runtime path for Android devices
-- Progress output with elapsed time, estimated audio length, and history-based ETA
-- Android launcher icon shared with Qwen TTS Studio
+---
 
-## Model
+## Arquitetura do Aplicativo
 
-The app uses this model package:
+```mermaid
+graph TB
+    UI["Kotlin + Jetpack Compose<br/>MainActivity.kt (Studio, Voices, History, Settings)"]
+    DB["Room Database + VoiceRecorder<br/>Perfis de voz e histórico .wav local"]
+    JNI["Ponte JNI<br/>QwenEngine.kt ↔ qwen3_tts_jni.cpp"]
+    CPP["Motor C++ (CMake / NDK arm64-v8a)<br/>qwen3-tts.cpp + ggml-cpu"]
+    GGUF["Modelos GGUF (Q4_K_M)<br/>Talker 0.6B (~629 MB) + Tokenizer 12Hz (~255 MB)"]
 
-- `qwen-tokenizer-12hz-Q4_K_M.gguf`
-- `qwen-talker-0.6b-base-Q4_K_M.gguf`
-
-Model files are downloaded from
-[`Serveurperso/Qwen3-TTS-GGUF`](https://huggingface.co/Serveurperso/Qwen3-TTS-GGUF)
-into the app-private files directory.
-
-## Requirements
-
-- Android Studio or a local Android SDK installation
-- Android NDK through the SDK manager
-- JDK 17
-- An arm64 Android device, Android 12 / API 31 or newer
-
-The native build targets `arm64-v8a`.
-
-## Build
-
-Initialize submodules:
-
-```powershell
-git submodule update --init --recursive
+    UI --> DB
+    UI --> JNI
+    JNI --> CPP
+    CPP --> GGUF
 ```
 
-Build a debug APK:
-
-```powershell
-.\gradlew.bat :app:assembleDebug
-```
-
-Build a release APK:
-
-```powershell
-.\gradlew.bat :app:assembleRelease
-```
-
-APK outputs:
-
-```text
-app/build/outputs/apk/debug/app-debug.apk
-app/build/outputs/apk/release/app-release.apk
-```
-
-## Install On A Device
-
-With a device connected through ADB:
-
-```powershell
-adb install -r app\build\outputs\apk\release\app-release.apk
-```
-
-On first launch, open Settings and download the Q4_K_M model package.
-
-## Repository Layout
-
-```text
-app/                         Android app, Compose UI, JNI wrapper
-app/src/main/cpp/            Android CMake integration
-app/src/main/java/.../data   Recorder and Room database
-external/qwen3-tts.cpp       Native Qwen3-TTS runtime submodule
-```
-
-## License
-
-This project is licensed under the MIT License. See [LICENSE](LICENSE).
+### Componentes Principais
+- **`app/src/main/java/com/qwen/tts/android/MainActivity.kt`**: interface Jetpack Compose com 4 abas (`Studio`, `Voices`, `History`, `Settings`), downloader HTTP dos arquivos GGUF e reprodução via `AudioTrack` a 24 kHz.
+- **`app/src/main/java/com/qwen/tts/studio/engine/QwenEngine.kt`**: interface JNI para `libqwen3_tts_jni.so` (`nativeLoadModels`, `nativeSynthesize`, `nativeExtractSpeakerEmbedding`, ajuste de threads de CPU).
+- **`app/src/main/cpp/CMakeLists.txt`**: compila o runtime `external/qwen3-tts.cpp` e o `ggml` em 5 módulos estáticos (`text_tokenizer`, `tts_transformer`, `audio_tokenizer_encoder`, `speech_tokenizer_encoder`, `audio_tokenizer_decoder`).
+- **Requisitos:** Android 12+ (API 31) em arquitetura `arm64-v8a`.
