@@ -2,6 +2,8 @@ name: Android Release
 
 on:
   push:
+    branches:
+      - "main"
     tags:
       - "v*"
   workflow_dispatch:
@@ -54,11 +56,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android build tools
         run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager --install \
             "platforms;android-36" \
             "build-tools;36.0.0" \
@@ -77,13 +78,13 @@ jobs:
         run: |
           mkdir -p artifacts
           cp app/build/outputs/apk/release/app-release.apk \
-            "artifacts/qwen3-tts-android-${RELEASE_VERSION}-arm64-v8a.apk"
+            "artifacts/gg-voice-studio-${RELEASE_VERSION}-arm64-v8a.apk"
           ls -lh artifacts
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: qwen3-tts-android-${{ env.RELEASE_VERSION }}
+          name: gg-voice-studio-${{ env.RELEASE_VERSION }}
           path: artifacts/*.apk
 
       - name: Publish GitHub release
@@ -91,12 +92,12 @@ jobs:
         with:
           tag_name: v${{ env.RELEASE_VERSION }}
           target_commitish: ${{ github.sha }}
-          name: Qwen3 TTS Android ${{ env.RELEASE_VERSION }}
+          name: GG Voice Studio ${{ env.RELEASE_VERSION }}
           body: |
-            Android APK:
+            Android APK (100% offline com suporte a Português):
 
-            - `qwen3-tts-android-${{ env.RELEASE_VERSION }}-arm64-v8a.apk`
+            - `gg-voice-studio-${{ env.RELEASE_VERSION }}-arm64-v8a.apk`
 
-            The APK is the Android release build for arm64 devices.
+            Build compilado para dispositivos arm64-v8a (Android 12+).
           prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}
           files: artifacts/*.apk
