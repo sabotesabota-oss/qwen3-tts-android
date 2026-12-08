@@ -137,14 +137,16 @@ private data class BackendOption(val id: String, val label: String, val preferen
 private data class GenerationTimeEstimate(val totalMillis: Long, val sampleSize: Int)
 
 private val languageOptions = listOf(
+    LanguageOption("Português", 2071),
     LanguageOption("English", 2050),
-    LanguageOption("German", 2053),
-    LanguageOption("Spanish", 2054),
-    LanguageOption("French", 2061),
-    LanguageOption("Chinese", 2055),
-    LanguageOption("Japanese", 2058),
-    LanguageOption("Korean", 2064),
-    LanguageOption("Russian", 2069),
+    LanguageOption("Español", 2054),
+    LanguageOption("Italiano", 2070),
+    LanguageOption("Français", 2061),
+    LanguageOption("Deutsch", 2053),
+    LanguageOption("中文 (Chinese)", 2055),
+    LanguageOption("日本語 (Japanese)", 2058),
+    LanguageOption("한국어 (Korean)", 2064),
+    LanguageOption("Русский (Russian)", 2069),
 )
 
 private val backendOptions = listOf(
@@ -205,7 +207,7 @@ private object QwenModel {
 }
 
 data class QwenTtsUiState(
-    val text: String = "Hello World from Qwen3 TTS running on Android on-device!",
+    val text: String = "Olá! Esta é a minha voz rodando 100% offline no Android com Qwen3-TTS.",
     val selectedModelId: String = QwenModel.defaultVariant.id,
     val selectedBackendId: String = defaultBackendOption.id,
     val selectedVoiceId: String? = null,
@@ -229,7 +231,7 @@ data class QwenTtsUiState(
     val maxAudioTokens: Int = 512,
     val cpuThreads: Int = 0,
     val selectedCpuThreads: Int = 0,
-    val selectedLanguageId: Int = 2050,
+    val selectedLanguageId: Int = 2071,
     val tokenizeMillis: Long = 0,
     val encodeMillis: Long = 0,
     val generateMillis: Long = 0,
